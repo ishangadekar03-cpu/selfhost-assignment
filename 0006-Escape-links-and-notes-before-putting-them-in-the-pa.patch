@@ -1,0 +1,41 @@
+From d9a4bcce415f98256f0b1bf440606ec702af8abc Mon Sep 17 00:00:00 2001
+From: linkdrop-fix <linkdrop-fix@example.invalid>
+Date: Thu, 26 Nov 2026 02:40:32 +0530
+Subject: [PATCH 6/8] Escape links and notes before putting them in the page
+
+Everything people typed went into the HTML as-is. A note with < or &
+rendered as markup (a note containing </ol> broke the list, a <script>
+would run for everyone who opens the page), and a URL with a " cut the
+href short. Escape both before rendering.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FLwgRWpWNzLkpdjfiGbgg5
+---
+ server.js | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/server.js b/server.js
+index ccc4bf6..c07b6bb 100644
+--- a/server.js
++++ b/server.js
+@@ -6,9 +6,16 @@ const config = require('./config');
+ 
+ const pool = new Pool({ connectionString: config.databaseUrl, max: 5 });
+ 
++function escapeHtml(s) {
++  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
++}
++
+ function render(links) {
+   const items = links
+-    .map((l) => `<li><a href="${l.url}">${l.url}</a><p>${l.note}</p><time>${l.created_at.toISOString()}</time></li>`)
++    .map((l) => {
++      const url = escapeHtml(l.url);
++      return `<li><a href="${url}">${url}</a><p>${escapeHtml(l.note)}</p><time>${l.created_at.toISOString()}</time></li>`;
++    })
+     .join('\n');
+   return `<!doctype html>
+ <html lang="en">
+-- 
+2.43.0
+

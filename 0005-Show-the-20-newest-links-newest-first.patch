@@ -1,0 +1,33 @@
+From 56c7e4a4bbf9f13fb748593a1f5527ab89c1a7a5 Mon Sep 17 00:00:00 2001
+From: linkdrop-fix <linkdrop-fix@example.invalid>
+Date: Thu, 26 Nov 2026 02:40:13 +0530
+Subject: [PATCH 5/8] Show the 20 newest links, newest first
+
+The query sorted by created_at ascending, so the page showed the 20
+oldest links. Once the list had 20 entries, every link added after that
+was saved but never appeared. Sort descending as the README says, with
+id as a tie-breaker so links saved in the same instant keep a stable
+order.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FLwgRWpWNzLkpdjfiGbgg5
+---
+ server.js | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/server.js b/server.js
+index 851a87b..ccc4bf6 100644
+--- a/server.js
++++ b/server.js
+@@ -41,7 +41,7 @@ ${items}
+ 
+ async function listLinks() {
+   const { rows } = await pool.query(
+-    'SELECT url, note, created_at FROM links ORDER BY created_at LIMIT $1',
++    'SELECT url, note, created_at FROM links ORDER BY created_at DESC, id DESC LIMIT $1',
+     [config.pageSize],
+   );
+   return rows;
+-- 
+2.43.0
+

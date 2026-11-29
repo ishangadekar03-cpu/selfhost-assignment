@@ -1,0 +1,32 @@
+From e6ddfc9751c0f1d8f101e17a6113b7aee98ab435 Mon Sep 17 00:00:00 2001
+From: linkdrop-fix <linkdrop-fix@example.invalid>
+Date: Thu, 26 Nov 2026 02:39:40 +0530
+Subject: [PATCH 3/8] Read the database URL from PG_URL, as the README and
+ .env.example say
+
+config.js read DATABASE_URL while the README and .env.example document
+PG_URL. With PG_URL set and DATABASE_URL unset, pg silently falls back
+to its defaults and connects to 127.0.0.1:5432, which on the platform is
+the app's own container: connect ECONNREFUSED 127.0.0.1:5432.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FLwgRWpWNzLkpdjfiGbgg5
+---
+ config.js | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/config.js b/config.js
+index 8363553..fd52a2c 100644
+--- a/config.js
++++ b/config.js
+@@ -2,6 +2,6 @@
+ module.exports = {
+   host: process.env.HOST || '0.0.0.0',
+   port: Number(process.env.PORT) || 3000,
+-  databaseUrl: process.env.DATABASE_URL,
++  databaseUrl: process.env.PG_URL,
+   pageSize: 20,
+ };
+-- 
+2.43.0
+

@@ -1,0 +1,44 @@
+From 4cfd3df84fda97d7275fc7e342c4d21e54617898 Mon Sep 17 00:00:00 2001
+From: linkdrop-fix <linkdrop-fix@example.invalid>
+Date: Thu, 26 Nov 2026 02:39:20 +0530
+Subject: [PATCH 1/8] Listen on all interfaces by default, not localhost
+
+On the platform the app runs in a container and requests arrive from
+outside it. Bound to localhost, nothing outside the container can reach
+the app, so the public address never answers. Default HOST to 0.0.0.0.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FLwgRWpWNzLkpdjfiGbgg5
+---
+ README.md | 2 +-
+ config.js | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/README.md b/README.md
+index 0981941..be83ffc 100644
+--- a/README.md
++++ b/README.md
+@@ -26,7 +26,7 @@ The app listens on port 3000. Open http://localhost:3000 and drop a link.
+ | Variable | What it is |
+ |---|---|
+ | `PG_URL` | PostgreSQL connection string, e.g. `postgresql://user:password@host:5432/linkdrop` |
+-| `HOST` | Interface to listen on (optional) |
++| `HOST` | Interface to listen on (optional, default `0.0.0.0`, all interfaces) |
+ 
+ ## Health check
+ 
+diff --git a/config.js b/config.js
+index 217471c..573e079 100644
+--- a/config.js
++++ b/config.js
+@@ -1,6 +1,6 @@
+ // Runtime settings. Everything the app needs from its environment is read here.
+ module.exports = {
+-  host: process.env.HOST || 'localhost',
++  host: process.env.HOST || '0.0.0.0',
+   port: 8080,
+   databaseUrl: process.env.DATABASE_URL,
+   pageSize: 20,
+-- 
+2.43.0
+

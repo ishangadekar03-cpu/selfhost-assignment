@@ -1,0 +1,71 @@
+From ea95af35038fb3ceede65d95e562ebd9fe24449e Mon Sep 17 00:00:00 2001
+From: linkdrop-fix <linkdrop-fix@example.invalid>
+Date: Thu, 26 Nov 2026 02:40:46 +0530
+Subject: [PATCH 7/8] Only accept http and https links
+
+The form's type=url accepts any scheme, and a POST from curl skips it
+entirely, so javascript:... was saved and shown as a clickable link
+that runs script on linkdrop's own origin. Reject anything that is not
+http(s) with a 400, and render any older non-http row as plain text.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FLwgRWpWNzLkpdjfiGbgg5
+---
+ README.md |  2 +-
+ server.js | 17 ++++++++++++++++-
+ 2 files changed, 17 insertions(+), 2 deletions(-)
+
+diff --git a/README.md b/README.md
+index 70eee28..a22f1dd 100644
+--- a/README.md
++++ b/README.md
+@@ -1,6 +1,6 @@
+ # linkdrop
+ 
+-A tiny shared reading list. Paste a link, say why it is worth reading. Everyone with the address sees the 20 newest links, newest first.
++A tiny shared reading list. Paste a link (`http://` or `https://`), say why it is worth reading. Everyone with the address sees the 20 newest links, newest first.
+ 
+ One Node.js process and one PostgreSQL table. No framework, one dependency (`pg`).
+ 
+diff --git a/server.js b/server.js
+index c07b6bb..b435f19 100644
+--- a/server.js
++++ b/server.js
+@@ -10,11 +10,22 @@ function escapeHtml(s) {
+   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+ }
+ 
++function isWebUrl(s) {
++  try {
++    const { protocol } = new URL(s);
++    return protocol === 'http:' || protocol === 'https:';
++  } catch {
++    return false;
++  }
++}
++
+ function render(links) {
+   const items = links
+     .map((l) => {
+       const url = escapeHtml(l.url);
+-      return `<li><a href="${url}">${url}</a><p>${escapeHtml(l.note)}</p><time>${l.created_at.toISOString()}</time></li>`;
++      // Rows saved before http(s) was enforced are shown as text, not as a link.
++      const link = isWebUrl(l.url) ? `<a href="${url}">${url}</a>` : url;
++      return `<li>${link}<p>${escapeHtml(l.note)}</p><time>${l.created_at.toISOString()}</time></li>`;
+     })
+     .join('\n');
+   return `<!doctype html>
+@@ -89,6 +100,10 @@ const server = http.createServer(async (req, res) => {
+         res.writeHead(400, { 'content-type': 'text/plain' });
+         return res.end('A link needs a URL.');
+       }
++      if (!isWebUrl(url)) {
++        res.writeHead(400, { 'content-type': 'text/plain' });
++        return res.end('A link needs to start with http:// or https://.');
++      }
+       await addLink(url, note);
+       res.writeHead(303, { location: '/' });
+       return res.end();
+-- 
+2.43.0
+

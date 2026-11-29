@@ -1,0 +1,53 @@
+From e995d23c94cde8c74e614e8a434c4a56a4915c8f Mon Sep 17 00:00:00 2001
+From: linkdrop-fix <linkdrop-fix@example.invalid>
+Date: Thu, 26 Nov 2026 02:39:29 +0530
+Subject: [PATCH 2/8] Read the port from PORT, default 3000 as the README says
+
+The code hard-coded 8080 while the README documents 3000, so whoever
+sets the port in the console from the README points it at a port
+nothing listens on. Read PORT (the variable the platform maps to the
+public URL) and fall back to the documented 3000.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FLwgRWpWNzLkpdjfiGbgg5
+---
+ README.md | 3 ++-
+ config.js | 2 +-
+ 2 files changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/README.md b/README.md
+index be83ffc..a0ca18c 100644
+--- a/README.md
++++ b/README.md
+@@ -19,13 +19,14 @@ psql "$PG_URL" -f db/schema.sql
+ npm start
+ ```
+ 
+-The app listens on port 3000. Open http://localhost:3000 and drop a link.
++The app listens on port 3000 (set `PORT` to change it). Open http://localhost:3000 and drop a link.
+ 
+ ## Configuration
+ 
+ | Variable | What it is |
+ |---|---|
+ | `PG_URL` | PostgreSQL connection string, e.g. `postgresql://user:password@host:5432/linkdrop` |
++| `PORT` | Port to listen on (optional, default `3000`) |
+ | `HOST` | Interface to listen on (optional, default `0.0.0.0`, all interfaces) |
+ 
+ ## Health check
+diff --git a/config.js b/config.js
+index 573e079..8363553 100644
+--- a/config.js
++++ b/config.js
+@@ -1,7 +1,7 @@
+ // Runtime settings. Everything the app needs from its environment is read here.
+ module.exports = {
+   host: process.env.HOST || '0.0.0.0',
+-  port: 8080,
++  port: Number(process.env.PORT) || 3000,
+   databaseUrl: process.env.DATABASE_URL,
+   pageSize: 20,
+ };
+-- 
+2.43.0
+

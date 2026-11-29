@@ -1,0 +1,72 @@
+From ce09dc199fdc88bae0a8849b65b5643ad9b92bb0 Mon Sep 17 00:00:00 2001
+From: linkdrop-fix <linkdrop-fix@example.invalid>
+Date: Thu, 26 Nov 2026 02:39:57 +0530
+Subject: [PATCH 4/8] Create the links table on start from db/schema.sql
+
+Locally the author ran psql -f db/schema.sql once by hand. On a fresh
+project database nobody does, so every page load failed with
+relation "links" does not exist. The schema is CREATE TABLE IF NOT
+EXISTS, so run it at boot before listening; exit if the database can't
+be reached so the deploy fails loudly instead of serving 500s.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FLwgRWpWNzLkpdjfiGbgg5
+---
+ README.md |  3 ++-
+ server.js | 18 +++++++++++++++---
+ 2 files changed, 17 insertions(+), 4 deletions(-)
+
+diff --git a/README.md b/README.md
+index a0ca18c..70eee28 100644
+--- a/README.md
++++ b/README.md
+@@ -15,10 +15,11 @@ One Node.js process and one PostgreSQL table. No framework, one dependency (`pg`
+ npm install
+ cp .env.example .env        # then edit PG_URL
+ export $(cat .env | xargs)
+-psql "$PG_URL" -f db/schema.sql
+ npm start
+ ```
+ 
++On start the app runs `db/schema.sql` against the database, which creates the `links` table if it is not there yet. If it cannot reach the database it logs the error and exits.
++
+ The app listens on port 3000 (set `PORT` to change it). Open http://localhost:3000 and drop a link.
+ 
+ ## Configuration
+diff --git a/server.js b/server.js
+index 9d79954..851a87b 100644
+--- a/server.js
++++ b/server.js
+@@ -1,4 +1,6 @@
++const fs = require('node:fs');
+ const http = require('node:http');
++const path = require('node:path');
+ const { Pool } = require('pg');
+ const config = require('./config');
+ 
+@@ -93,9 +95,19 @@ const server = http.createServer(async (req, res) => {
+   }
+ });
+ 
+-server.listen(config.port, config.host, () => {
+-  console.log(`linkdrop listening on http://${config.host}:${config.port}`);
+-});
++// db/schema.sql only uses CREATE ... IF NOT EXISTS, so it is safe to run on every start.
++const schema = fs.readFileSync(path.join(__dirname, 'db', 'schema.sql'), 'utf8');
++
++pool.query(schema)
++  .then(() => {
++    server.listen(config.port, config.host, () => {
++      console.log(`linkdrop listening on http://${config.host}:${config.port}`);
++    });
++  })
++  .catch((err) => {
++    console.error('Could not apply db/schema.sql:', err);
++    process.exit(1);
++  });
+ 
+ process.on('SIGTERM', () => {
+   server.close(() => pool.end().then(() => process.exit(0)));
+-- 
+2.43.0
+

@@ -1,0 +1,32 @@
+From 274b66aa4073073e114c3d13de6e3f8f42e60c40 Mon Sep 17 00:00:00 2001
+From: linkdrop-fix <linkdrop-fix@example.invalid>
+Date: Thu, 26 Nov 2026 02:41:06 +0530
+Subject: [PATCH 8/8] README: how to deploy on Selfhost.dev
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FLwgRWpWNzLkpdjfiGbgg5
+---
+ README.md | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
+diff --git a/README.md b/README.md
+index a22f1dd..f28de2b 100644
+--- a/README.md
++++ b/README.md
+@@ -33,3 +33,13 @@ The app listens on port 3000 (set `PORT` to change it). Open http://localhost:30
+ ## Health check
+ 
+ `GET /healthz` answers `ok` once the process is up.
++
++## Deploy on Selfhost.dev
++
++1. In your project, add a PostgreSQL database and copy its connection string.
++2. Add this repository as an app. The default Nixpacks build pack detects Node.js and runs `npm start`.
++3. Set the app's port to `3000`.
++4. Add one environment variable: `PG_URL` = the connection string from step 1.
++5. Deploy. The log should end with `linkdrop listening on http://0.0.0.0:3000`, and the app's public address shows the form.
++
++The app creates its own table on start, so there is nothing to run against the database by hand.
+-- 
+2.43.0
+
